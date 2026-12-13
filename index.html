@@ -71,13 +71,41 @@ $("signInBtn").onclick=async()=>{try{await signInWithEmailAndPassword(auth,$("au
 $("signUpBtn").onclick=async()=>{try{const name=$("authName").value.trim();if(!name){$("authName").classList.remove("hidden");$("authName").focus();showAuthError("Enter a display name, then tap Create account again.");return}const c=await createUserWithEmailAndPassword(auth,$("authEmail").value.trim(),$("authPassword").value);await updateProfile(c.user,{displayName:name});await setDoc(doc(db,"users",c.user.uid),{uid:c.user.uid,email:c.user.email,displayName:name,name,photoURL:"",msdId:idFor(c.user.uid),updatedAt:serverTimestamp(),lastSeen:serverTimestamp()},{merge:true})}catch(e){showAuthError(errMsg(e))}};
 $("resetBtn").onclick=async()=>{try{if(!$("authEmail").value.trim())return showAuthError("Enter your email address first.");await sendPasswordResetEmail(auth,$("authEmail").value.trim());showAuthError("Password reset email sent. Check your inbox.")}catch(e){showAuthError(errMsg(e))}};
 $("logoutBtn").onclick=()=>signOut(auth);
-function goBackToList(){if(!$("app").classList.contains("chat-open"))return;closeCurrentChat();$("app").classList.remove("chat-open");historyChatOpen=false;}
-$("backBtn").onclick=()=>{if($("app").classList.contains("chat-open")){if(historyChatOpen)history.back();else goBackToList()}};
+// Reliable in-app Back handling for Android installed PWAs and browsers.
+let chatBackEntryActive=false;
+function goBackToList(){
+  if(!$("app").classList.contains("chat-open"))return;
+  closeCurrentChat();
+  $("app").classList.remove("chat-open");
+  chatBackEntryActive=false;
+  historyChatOpen=false;
+}
+function installChatBackEntry(){
+  if(chatBackEntryActive)return;
+  // A dedicated history entry gives Android's system Back button something
+  // to pop before it can leave the installed app.
+  history.pushState({msdChatBackGuard:true},"",location.href);
+  chatBackEntryActive=true;
+  historyChatOpen=true;
+}
+$("backBtn").onclick=()=>{
+  if(!$("app").classList.contains("chat-open"))return;
+  // The visible in-chat arrow should always close the chat immediately.
+  // Replace the current entry after closing so it cannot leave a stale guard.
+  goBackToList();
+  history.replaceState({msdHome:true},"",location.href);
+};
 history.replaceState({msdHome:true},"",location.href);
-window.addEventListener("popstate",()=>{if($("app").classList.contains("chat-open")){goBackToList()}history.replaceState({msdHome:true},"",location.href)});
-function pushChatHistory(){history.pushState({msdChat:true},"",location.href);historyChatOpen=true;}
+window.addEventListener("popstate",()=>{
+  if($("app").classList.contains("chat-open")){
+    goBackToList();
+    // We are now on the app's list screen; leave the browser at this entry.
+    history.replaceState({msdHome:true},"",location.href);
+  }
+});
+function pushChatHistory(){installChatBackEntry();}
 onAuthStateChanged(auth,async user=>{me=user;if(!user){cleanup();$("authView").classList.remove("hidden");$("app").classList.add("hidden");return} $("authView").classList.add("hidden");$("app").classList.remove("hidden");try{const ref=doc(db,"users",user.uid),snap=await getDoc(ref);myProfile=snap.exists()?snap.data():{};myProfile={...myProfile,uid:user.uid,email:user.email,displayName:myProfile.displayName||user.displayName||user.email.split("@")[0],msdId:myProfile.msdId||idFor(user.uid)};await setDoc(ref,{uid:user.uid,email:user.email,displayName:myProfile.displayName,name:myProfile.displayName,msdId:myProfile.msdId,updatedAt:serverTimestamp(),lastSeen:serverTimestamp()},{merge:true});renderMyProfile();startContacts();startRequests();setInterval(()=>{if(auth.currentUser)setDoc(doc(db,"users",user.uid),{lastSeen:serverTimestamp()},{merge:true}).catch(()=>{})},60000)}catch(e){toast(errMsg(e));renderMyProfile();startContacts();startRequests()}});
-function cleanup(){[unsubscribeMessages,unsubscribeContacts,unsubscribeIncoming,unsubscribeOutgoing,unsubscribeTyping,...chatStatusUnsubs.values()].forEach(fn=>{if(fn)fn()});chatStatusUnsubs.clear();chatStatus.clear();unsubscribeMessages=unsubscribeContacts=unsubscribeIncoming=unsubscribeOutgoing=unsubscribeTyping=null;currentChat=null;currentPerson=null;contacts.clear()}
+function cleanup(){[unsubscribeMessages,unsubscribeContacts,unsubscribeIncoming,unsubscribeOutgoing,unsubscribeTyping,...chatStatusUnsubs.values()].forEach(fn=>{if(fn)fn()});chatStatusUnsubs.clear();chatStatus.clear();unsubscribeMessages=unsubscribeContacts=unsubscribeIncoming=unsubscribeOutgoing=unsubscribeTyping=null;currentChat=null;currentPerson=null;contacts.clear();chatBackEntryActive=false;historyChatOpen=false;$("app").classList.remove("chat-open")}
 function renderMyProfile(){$("myName").textContent=niceName(myProfile);$("myId").textContent=myProfile.msdId||idFor(me.uid);$("myAvatar").innerHTML=myProfile.photoURL?`<img src="${esc(myProfile.photoURL)}" alt="">`:esc(niceName(myProfile).slice(0,1).toUpperCase())}
 function startContacts(){if(unsubscribeContacts)unsubscribeContacts();unsubscribeContacts=onSnapshot(collection(db,"contacts",me.uid,"friends"),async snap=>{contacts.clear();for(const d of snap.docs){let p=d.data();contacts.set(d.id,{...p,uid:p.uid||d.id});}startChatStatusListeners();renderContacts();},e=>{console.error(e);$("listNotice").textContent="Could not load contacts. Check Firestore rules."; $("listNotice").classList.remove("hidden")})}
 function startRequests(){if(unsubscribeIncoming)unsubscribeIncoming();if(unsubscribeOutgoing)unsubscribeOutgoing();unsubscribeIncoming=onSnapshot(query(collection(db,"friendRequests"),where("toUid","==",me.uid),where("status","==","pending")),s=>{incoming=s.docs.map(d=>({id:d.id,...d.data()}));$("requestCount").textContent=incoming.length?`(${incoming.length})`:"";renderRequests()},e=>console.warn(e));unsubscribeOutgoing=onSnapshot(query(collection(db,"friendRequests"),where("fromUid","==",me.uid),where("status","==","pending")),s=>{outgoing=s.docs.map(d=>({id:d.id,...d.data()}));renderRequests()},e=>console.warn(e))}
