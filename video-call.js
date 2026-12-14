@@ -27,37 +27,46 @@ const rtdb = getDatabase(app, "https://msd-chat-18e3a-default-rtdb.asia-southeas
 const style = document.createElement("style");
 style.textContent = `
 #msdCallButton{white-space:nowrap}
-#msdCallLayer{position:fixed;inset:0;z-index:9999;background:#080b16f5;display:none;flex-direction:column;color:#fff;font-family:system-ui,sans-serif}
-#msdCallLayer.show{display:flex}
-#msdCallTop{padding:calc(14px + env(safe-area-inset-top)) 16px 12px;text-align:center}
-#msdCallStatus{color:#c6c9df;font-size:14px}
-#msdVideoStage{position:relative;flex:1;min-height:0;display:grid;place-items:center;padding:12px}
-#msdRemoteVideo{width:100%;height:100%;max-height:100%;object-fit:contain;background:#151a2b;border-radius:18px}
-#msdLocalVideo{position:absolute;right:22px;bottom:22px;width:clamp(105px,30vw,170px);aspect-ratio:3/4;object-fit:cover;background:#252b40;border:2px solid #fff;border-radius:14px}
-#msdRemoteAvatar{position:absolute;inset:12px;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:radial-gradient(circle at center,#29324b,#101522 70%);border-radius:18px;pointer-events:none}
-#msdRemoteAvatar img{width:clamp(112px,34vw,190px);height:clamp(112px,34vw,190px);object-fit:cover;border-radius:50%;border:3px solid #ffffffbb;box-shadow:0 8px 35px #0008}
-#msdRemoteAvatar .initial{width:clamp(112px,34vw,190px);height:clamp(112px,34vw,190px);display:grid;place-items:center;border-radius:50%;font-size:64px;font-weight:800;background:linear-gradient(135deg,#8175ff,#20a6a0);border:3px solid #ffffffbb}
-#msdRemoteAvatar span{font-size:15px;color:#e5e8f7}
-#msdCallControls{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 10px calc(16px + env(safe-area-inset-bottom))}
-#msdCallControls button{border:0;border-radius:999px;min-width:52px;min-height:52px;padding:11px;background:#30364b;color:white;font-size:18px}
-#msdCallControls .end{background:#e34255}
-#msdIncomingActions{display:flex;justify-content:center;gap:20px;padding:18px}
-#msdIncomingActions button{border:0;border-radius:999px;padding:16px 22px;color:#fff;font-weight:700}
-#msdCallHint{padding:0 20px 12px;text-align:center;color:#aeb5cf;font-size:12px}
-#msdMiniCall{position:fixed;z-index:9998;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));display:none;align-items:center;gap:10px;padding:10px 12px;border:1px solid #596184;border-radius:16px;background:#171e31f5;color:white;box-shadow:0 8px 30px #0008;font:14px system-ui,sans-serif}
-#msdMiniCall.show{display:flex}
+#msdCallLayer{position:fixed;inset:0;z-index:9999;display:none;flex-direction:column;overflow:hidden;color:#fff;font-family:Inter,system-ui,-apple-system,sans-serif;background:radial-gradient(ellipse at 50% 15%,#28234d 0%,#111426 42%,#080b16 100%);isolation:isolate}
+#msdCallLayer:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.38;background:radial-gradient(circle at 12% 30%,#8175ff55,transparent 34%),radial-gradient(circle at 88% 75%,#26c6b855,transparent 30%)}
+#msdCallLayer.show{display:flex;animation:msdCallFade .24s ease-out}
+@keyframes msdCallFade{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:scale(1)}}
+#msdCallTop{position:relative;padding:calc(24px + env(safe-area-inset-top)) 18px 16px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px}
+#msdCallName{font-size:20px;font-weight:750;letter-spacing:.1px;text-shadow:0 2px 18px #0008}
+#msdCallStatus{display:inline-flex;align-items:center;gap:7px;color:#d5d2f5;font-size:13px;padding:7px 12px;border:1px solid #ffffff20;border-radius:30px;background:#ffffff0d;backdrop-filter:blur(14px)}
+#msdCallStatus:before{content:"";width:7px;height:7px;border-radius:50%;background:#a9a2ff;box-shadow:0 0 12px #a9a2ff}
+#msdVideoStage{position:relative;flex:1;min-height:0;display:grid;place-items:center;padding:8px 14px 16px}
+#msdRemoteVideo{width:100%;height:100%;max-height:100%;object-fit:cover;background:#111827;border-radius:28px;box-shadow:0 18px 60px #0007;border:1px solid #ffffff18}
+#msdLocalVideo{position:absolute;right:25px;bottom:29px;width:clamp(94px,27vw,145px);aspect-ratio:3/4;object-fit:cover;background:#252b40;border:2px solid #ffffffd9;border-radius:20px;box-shadow:0 12px 30px #0009}
+#msdRemoteAvatar{position:absolute;inset:8px 14px 16px;display:none;align-items:center;justify-content:center;flex-direction:column;gap:16px;background:radial-gradient(circle at 50% 40%,#34305c 0%,#1a1d35 38%,#101426 76%);border:1px solid #ffffff18;border-radius:28px;pointer-events:none;overflow:hidden}
+#msdRemoteAvatar:before{content:"";position:absolute;width:280px;height:280px;border-radius:50%;background:#8175ff1c;filter:blur(35px)}
+#msdRemoteAvatar img{position:relative;width:clamp(124px,36vw,190px);height:clamp(124px,36vw,190px);object-fit:cover;border-radius:50%;border:4px solid #ffffffd9;box-shadow:0 0 0 12px #8175ff20,0 18px 55px #0008}
+#msdRemoteAvatar .initial{position:relative;width:clamp(124px,36vw,190px);height:clamp(124px,36vw,190px);display:grid;place-items:center;border-radius:50%;font-size:66px;font-weight:800;background:linear-gradient(145deg,#9b8dff,#6355d9 55%,#21a9a1);border:4px solid #ffffffd9;box-shadow:0 0 0 12px #8175ff20,0 18px 55px #0008}
+#msdRemoteAvatar span{position:relative;font-size:16px;font-weight:650;color:#f1efff;letter-spacing:.2px}
+#msdCallControls{display:flex;justify-content:center;align-items:center;gap:clamp(9px,3vw,17px);flex-wrap:wrap;padding:16px 12px calc(22px + env(safe-area-inset-bottom))}
+#msdCallControls button{border:1px solid #ffffff20;border-radius:50%;width:58px;height:58px;min-width:58px;min-height:58px;padding:0;background:#ffffff18;color:white;font-size:20px;box-shadow:0 8px 24px #0003;backdrop-filter:blur(18px);transition:transform .15s,background .15s}
+#msdCallControls button:active{transform:scale(.92)}
+#msdCallControls #msdMinimize{background:#8175ff30;border-color:#a99fff70}
+#msdCallControls .end{background:linear-gradient(145deg,#ff6577,#d92e4c);border:0;transform:rotate(135deg);box-shadow:0 8px 24px #e3425540}
+#msdIncomingActions{display:flex;justify-content:center;gap:22px;padding:20px 18px calc(26px + env(safe-area-inset-bottom))}
+#msdIncomingActions button{border:0;border-radius:30px;min-width:125px;padding:16px 24px;color:#fff;font-weight:750;font-size:15px;box-shadow:0 10px 26px #0004}
+#msdCallHint{padding:0 22px 13px;text-align:center;color:#aeb5cf;font-size:11px;opacity:.8}
+#msdMiniCall{position:fixed;z-index:9998;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));display:none;align-items:center;gap:11px;padding:12px 13px;border:1px solid #9d91ff70;border-radius:19px;background:linear-gradient(115deg,#242044f7,#151c30f7);color:white;box-shadow:0 12px 35px #0009;font:14px system-ui,sans-serif;backdrop-filter:blur(20px)}
+#msdMiniCall.show{display:flex;animation:msdCallFade .18s ease-out}
 #msdMiniCall .mini-info{min-width:0;flex:1}
 #msdMiniCall strong,#msdMiniCall small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#msdMiniCall small{color:#c6c9df}
-#msdMiniCall button{border:0;border-radius:12px;padding:9px 12px;background:#343d59;color:white}
-#msdMiniCall .mini-end{background:#e34255}
+#msdMiniCall strong{font-size:13px}
+#msdMiniCall small{color:#c6c9df;font-size:11px;margin-top:3px}
+#msdMiniCall button{border:1px solid #ffffff20;border-radius:13px;padding:10px 12px;background:#ffffff17;color:white;font-weight:650}
+#msdMiniCall .mini-end{background:#e34255;border-color:#e34255}
+@media(max-height:620px){#msdCallTop{padding-top:calc(10px + env(safe-area-inset-top));padding-bottom:7px}#msdCallName{font-size:17px}#msdVideoStage{padding-top:4px;padding-bottom:8px}#msdCallControls{padding-top:8px;padding-bottom:calc(10px + env(safe-area-inset-bottom))}#msdCallControls button{width:49px;height:49px;min-width:49px;min-height:49px}}
 `;
 document.head.appendChild(style);
 
 const layer = document.createElement("section");
 layer.id = "msdCallLayer";
 layer.innerHTML = `
-  <header id="msdCallTop"><strong id="msdCallName">Video call</strong><div id="msdCallStatus">Connecting…</div></header>
+  <header id="msdCallTop"><div style="font-size:11px;letter-spacing:3px;font-weight:800;color:#aaa1ff">MSD CHAT</div><strong id="msdCallName">Video call</strong><div id="msdCallStatus">Connecting…</div></header>
   <div id="msdVideoStage">
     <video id="msdRemoteVideo" autoplay playsinline></video>
     <div id="msdRemoteAvatar"><div class="initial" id="msdRemoteInitial">M</div><span id="msdRemoteAvatarName">MSD Chat contact</span></div>
@@ -65,7 +74,7 @@ layer.innerHTML = `
   </div>
   <div id="msdIncomingActions" hidden><button id="msdAccept" style="background:#20a66a">Accept</button><button id="msdReject" style="background:#e34255">Reject</button></div>
   <div id="msdCallControls">
-    <button id="msdMinimize" title="Minimize call and return to chat">▁</button>
+    <button id="msdMinimize" title="Minimize call and return to chat">⌄</button>
     <button id="msdMute" title="Mute microphone">🎙️</button>
     <button id="msdCamera" title="Turn camera off">📷</button>
     <button id="msdSwitch" title="Switch camera">🔄</button>
